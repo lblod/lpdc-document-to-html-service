@@ -33,6 +33,10 @@ HTML_MIME_TYPES = {
     "text/html",
     "application/xhtml+xml",
 }
+WORD_MIME_TYPES = {
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "application/vnd.oasis.opendocument.text",
+}
 
 
 TASK_STATUSES = {
