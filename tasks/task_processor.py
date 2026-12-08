@@ -110,7 +110,10 @@ def process_task_candidate(task_uri):
                 (input_file, get_converter(input_file["mime_type"]))
             )
 
+        # Files are converted separately so one broken file (e.g. a URL that
+        # returns a blank page) doesn't prevent the others from converting
         converted_files = []
+        has_failed_files = False
         for input_file, converter in prepared_files:
             source_path = input_file["source_path"]
             mime_type = input_file["mime_type"]
@@ -121,19 +124,24 @@ def process_task_candidate(task_uri):
                 flush=True,
             )
 
-            html = converter.convert_to_html(source_path)
+            try:
+                html = converter.convert_to_html(source_path)
 
-            if not isinstance(html, str) or not html.strip():
-                raise ValueError(
-                    f"Converter returned no HTML for {source_path}"
-                )
+                if not isinstance(html, str) or not html.strip():
+                    raise ValueError(
+                        f"Converter returned no HTML for {source_path}"
+                    )
 
-            html = sanitize_html(html)
+                html = sanitize_html(html)
 
-            if not has_html_content(html):
-                raise ValueError(
-                    f"Sanitization left no meaningful HTML for {source_path}"
-                )
+                if not has_html_content(html):
+                    raise ValueError(
+                        f"Sanitization left no meaningful HTML for {source_path}"
+                    )
+            except Exception as error:
+                print(f"Failed to convert {source_path}: {error}", flush=True)
+                has_failed_files = True
+                continue
 
             converted_files.append((input_file, html))
 
@@ -154,11 +162,16 @@ def process_task_candidate(task_uri):
                 flush=True,
             )
 
-        _set_final_status(
-            task_uri, job_uri, TASK_STATUSES["SUCCESS"], task_graph
-        )
-
-        print(f"Successfully completed task: {task_uri}", flush=True)
+        if has_failed_files:
+            _set_final_status(
+                task_uri, job_uri, TASK_STATUSES["FAILED"], task_graph
+            )
+            print(f"Completed task with failed files: {task_uri}", flush=True)
+        else:
+            _set_final_status(
+                task_uri, job_uri, TASK_STATUSES["SUCCESS"], task_graph
+            )
+            print(f"Successfully completed task: {task_uri}", flush=True)
 
     except Exception as error:
         print(f"Failed to process task {task_uri}: {error}", flush=True)
