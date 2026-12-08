@@ -1,4 +1,4 @@
-FROM semtech/mu-python-template:feature-no-more-meinheld
+FROM semtech/mu-python-template:2.0.0-beta.4
 LABEL maintainer="loketlokaalbestuur@vlaanderen.be"
 
 
