@@ -2,7 +2,7 @@
 torch
 torchvision
 docling==2.156.0
-odfdo
+odfdo==3.28.0
 Flask-Executor
 SPARQLWrapper
 nh3==0.3.7
